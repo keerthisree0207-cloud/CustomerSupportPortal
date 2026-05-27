@@ -1,0 +1,51 @@
+*{
+    font-family: 'Poppins', sans-serif;
+}
+
+body{
+    background:#f1f5f9;
+}
+
+.sidebar-btn{
+    border:none !important;
+    background:rgba(255,255,255,0.08) !important;
+    color:white !important;
+    padding:12px !important;
+    border-radius:12px !important;
+    transition:0.3s;
+    text-decoration:none;
+}
+
+.sidebar-btn:hover{
+    background:#2563eb !important;
+    transform:translateX(5px);
+}
+
+.dashboard-card{
+    border:none !important;
+    border-radius:24px !important;
+    overflow:hidden;
+    transition:0.3s;
+}
+
+.dashboard-card:hover{
+    transform:translateY(-5px);
+}
+
+.main-content{
+    margin-left:260px;
+    padding:30px;
+    min-height:100vh;
+}
+
+.glass-card{
+    background:rgba(255,255,255,0.8);
+    backdrop-filter:blur(10px);
+    border-radius:24px;
+    border:none;
+}
+
+.custom-table{
+    border-radius:20px;
+    overflow:hidden;
+}
