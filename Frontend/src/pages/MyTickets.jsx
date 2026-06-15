@@ -1,52 +1,127 @@
 import { useEffect, useState } from "react";
 import Sidebar from "../components/Sidebar";
 import API from "../services/api";
+import { getComments, addComment } from "../services/commentApi";
 
-function MyTickets()
-{
-    const [tickets,setTickets] = useState([]);
+function MyTickets() {
 
-    const loadTickets = async()=>{
+    const [tickets, setTickets] = useState([]);
+    const [comments, setComments] = useState({});
+    const [newComment, setNewComment] = useState({});
 
-        try
-        {
-            const token = localStorage.getItem("TOKEN");
+    const loadComments = async (ticketId) => {
 
-            const response = await API.get(
-                "/ticketservice/mytickets",
-                {
-                    headers:{
-                        Token:token
-                    }
-                }
-            );
+        try {
 
-            if(response.data.code === 200)
-            {
-                setTickets(response.data.tickets);
-            }
+            const data = await getComments(ticketId);
+
+            setComments(prev => ({
+                ...prev,
+                [ticketId]: data
+            }));
+
         }
-        catch(error)
-        {
+        catch (error) {
+
             console.log(error);
+
         }
-    }
+    };
 
-    useEffect(()=>{
+    const submitComment = async (ticketId) => {
+
+        try {
+
+            if (!newComment[ticketId]) return;
+
+            await addComment({
+
+                ticketId: ticketId,
+
+                author:
+                    localStorage.getItem("USERNAME") ||
+                    "Customer",
+
+                message:
+                    newComment[ticketId]
+
+            });
+
+            await loadComments(ticketId);
+
+            setNewComment(prev => ({
+                ...prev,
+                [ticketId]: ""
+            }));
+
+        }
+        catch (error) {
+
+            console.log(error);
+
+        }
+    };
+
+    const loadTickets = async () => {
+
+        try {
+
+            const token =
+                localStorage.getItem("TOKEN");
+
+            const response =
+                await API.get(
+                    "/ticketservice/mytickets",
+                    {
+                        headers: {
+                            Token: token
+                        }
+                    }
+                );
+
+            if (response.data.code === 200) {
+
+                setTickets(
+                    response.data.tickets
+                );
+
+                response.data.tickets.forEach(
+                    ticket => {
+
+                        loadComments(
+                            ticket.ticket_id
+                        );
+
+                    }
+                );
+            }
+
+        }
+        catch (error) {
+
+            console.log(error);
+
+        }
+    };
+
+    useEffect(() => {
+
         loadTickets();
-    },[])
 
-    return(
+    }, []);
+
+    return (
+
         <div>
 
-            <Sidebar/>
+            <Sidebar />
 
             <div
                 style={{
-                    marginLeft:"260px",
-                    padding:"30px",
-                    background:"#f1f5f9",
-                    minHeight:"100vh"
+                    marginLeft: "260px",
+                    padding: "30px",
+                    background: "#f1f5f9",
+                    minHeight: "100vh"
                 }}
             >
 
@@ -54,106 +129,149 @@ function MyTickets()
                     My Tickets
                 </h2>
 
-                <div className="card glass-card shadow-1g p-4">
+                {
+                    tickets.length > 0 ?
 
-                    <table className="table table-hover custom-table">
+                        tickets.map((ticket) => (
 
-                        <thead className="table-dark">
+                            <div
+                                key={ticket.ticket_id}
+                                className="card shadow p-4 mb-4"
+                            >
 
-                            <tr>
-                                <th>Ticket ID</th>
-                                <th>Title</th>
-                                <th>Description</th>
-                                <th>Priority</th>
-                                <th>Status</th>
-                            </tr>
+                                <h4>
+                                    Ticket #
+                                    {ticket.ticket_id}
+                                </h4>
 
-                        </thead>
+                                <p>
+                                    <b>Title:</b>
+                                    {" "}
+                                    {ticket.title}
+                                </p>
 
-                        <tbody>
+                                <p>
+                                    <b>Description:</b>
+                                    {" "}
+                                    {ticket.description}
+                                </p>
 
-                            {
-                                tickets.length > 0 ?
+                                <p>
+                                    <b>Priority:</b>
+                                    {" "}
+                                    {ticket.priority}
+                                </p>
 
-                                tickets.map((T,index)=>(
+                                <p>
+                                    <b>Status:</b>
+                                    {" "}
+                                    {ticket.status}
+                                </p>
 
-                                    <tr key={index}>
+                                <hr />
 
-                                        <td>{T.ticket_id}</td>
+                                <h5>
+                                    Comments
+                                </h5>
 
-                                        <td>{T.title}</td>
+                                {
+                                    comments[
+                                        ticket.ticket_id
+                                    ]?.length > 0 ?
 
-                                        <td>{T.description}</td>
+                                        comments[
+                                            ticket.ticket_id
+                                        ].map(comment => (
 
-                                        <td>
+                                            <div
+                                                key={comment._id}
+                                                className="border rounded p-2 mb-2"
+                                            >
 
-                                            {
-                                                T.priority === "HIGH" ?
+                                                <b>
+                                                    {
+                                                        comment.author
+                                                    }
+                                                </b>
 
-                                                <span className="badge bg-danger">
-                                                    HIGH
-                                                </span>
+                                                <br />
 
-                                                :
+                                                {
+                                                    comment.message
+                                                }
 
-                                                T.priority === "MEDIUM" ?
+                                            </div>
 
-                                                <span className="badge bg-warning text-dark">
-                                                    MEDIUM
-                                                </span>
+                                        ))
 
-                                                :
+                                        :
 
-                                                <span className="badge bg-success">
-                                                    LOW
-                                                </span>
-                                            }
+                                        <p>
+                                            No Comments Yet
+                                        </p>
+                                }
 
-                                        </td>
+                                <div
+                                    className="d-flex gap-2 mt-3"
+                                >
 
-                                        <td>
+                                    <input
+                                        type="text"
+                                        className="form-control"
+                                        placeholder="Add Comment"
+                                        value={
+                                            newComment[
+                                                ticket.ticket_id
+                                            ] || ""
+                                        }
+                                        onChange={(e) =>
 
-                                            {
-                                                T.status === "OPEN" ?
+                                            setNewComment(
+                                                prev => ({
+                                                    ...prev,
+                                                    [ticket.ticket_id]:
+                                                        e.target.value
+                                                })
+                                            )
 
-                                                <span className="badge bg-warning text-dark">
-                                                    OPEN
-                                                </span>
+                                        }
+                                    />
 
-                                                :
+                                    <button
+                                        className="btn btn-primary"
+                                        onClick={() =>
+                                            submitComment(
+                                                ticket.ticket_id
+                                            )
+                                        }
+                                    >
 
-                                                <span className="badge bg-success">
-                                                    RESOLVED
-                                                </span>
-                                            }
+                                        Add
 
-                                        </td>
+                                    </button>
 
-                                    </tr>
+                                </div>
 
-                                ))
+                            </div>
 
-                                :
+                        ))
 
-                                <tr>
+                        :
 
-                                    <td colSpan="5" className="text-center">
-                                        No Tickets Found
-                                    </td>
+                        <div
+                            className="card p-4"
+                        >
 
-                                </tr>
-                            }
+                            No Tickets Found
 
-                        </tbody>
-
-                    </table>
-
-                </div>
+                        </div>
+                }
 
             </div>
 
         </div>
-    )
+
+    );
 }
 
 export default MyTickets;
